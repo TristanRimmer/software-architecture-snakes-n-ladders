@@ -23,7 +23,7 @@ public class MultipleGameDemoAction implements GameAction {
     public MultipleGameDemoAction() {
         this.pieceTypesList = new ArrayList<>(List.of(
                 HardCodedPieceConfigurationSource.getTwoPieces(),
-                HardCodedPieceConfigurationSource.getTwoPieces(),
+                HardCodedPieceConfigurationSource.getPieceConfigList(),
                 HardCodedPieceConfigurationSource.getPieceConfigList(),
                 HardCodedPieceConfigurationSource.getPieceConfigList()
         ));
