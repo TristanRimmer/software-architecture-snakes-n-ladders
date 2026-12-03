@@ -3,10 +3,10 @@ package uk.ac.mmu.game.domain.board;
 import uk.ac.mmu.game.domain.util.BoardDimension;
 
 public class SquareBoard implements Board {
+
     private final BoardDimension widthAndHeight;
 
     public SquareBoard(BoardDimension dimensions) {
-        System.out.println("BOARD CREATED: " + dimensions.getValue());
         this.widthAndHeight = dimensions;
     }
 

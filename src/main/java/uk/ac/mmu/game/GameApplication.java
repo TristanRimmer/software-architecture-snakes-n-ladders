@@ -20,6 +20,7 @@ import uk.ac.mmu.game.infrastructure.subscribers.PieceRelatedEventPrinter;
 import uk.ac.mmu.game.infrastructure.subscribers.TurnsTracker;
 import uk.ac.mmu.game.usecase.GameRepository;
 import uk.ac.mmu.game.usecase.action.GameAction;
+import uk.ac.mmu.game.usecase.action.MultipleGameDemoAction;
 import uk.ac.mmu.game.usecase.action.NewGameAction;
 import uk.ac.mmu.game.usecase.action.ReplayGameAction;
 import uk.ac.mmu.game.usecase.action.SessionOverAction;
@@ -27,43 +28,51 @@ import uk.ac.mmu.game.usecase.action.SessionOverAction;
 @Import(SpringBootConfiguration.class)
 @SpringBootApplication
 public class GameApplication {
-	private static final List<String> PLAY_OPTIONS = List.of("New", "Replay", "Exit");
-	public static void main(String[] args) {
-		ConfigurableApplicationContext context = 
-			SpringApplication.run(GameApplication.class, args);
 
-		GameRepository repository = context.getBean(GameRepository.class);
+    private static final List<String> PLAY_OPTIONS = List.of("New", "Replay", "Multiple Games Demo", "Exit");
 
-		while (true) {
+    public static void main(String[] args) {
+        ConfigurableApplicationContext context
+                = SpringApplication.run(GameApplication.class, args);
+
+        GameRepository repository = context.getBean(GameRepository.class);
+
+        while (true) {
             StylisedPrinter.printBanner(new SystemOut(), "Snakes & Ladders");
 
-			// Not configurable
+            // Not configurable
             GameEventPublisher publisher = new GameEventPublisher();
             publisher.registerNewSubscriber(new PieceRelatedEventPrinter());
             publisher.registerNewSubscriber(new GameRelatedEventPrinter());
             publisher.registerNewSubscriber(new ConfigurableStateDebuggerPrinter());
             publisher.registerNewSubscriber(new TurnsTracker());
 
-            GameAction action = switch (
-				CommandLineInterface.pickOptionNumberFromList(
-					"Choose how you would like to source a game", 
-					PLAY_OPTIONS)) {
-                        case 0 -> new NewGameAction(
-                                context.getBean(GameConfiguration.class), 
-                                context.getBean(PieceConfigurationsList.class),
-                                publisher, 
-                                repository
-                            );
-                        case 1 -> new ReplayGameAction(
-                            publisher, 
-                            repository
-                        );
-                        default -> new SessionOverAction(); 
-                    };
-            if (action.endOfSession())
+            GameAction action = switch (CommandLineInterface.pickOptionNumberFromList(
+                    "Choose how you would like to source a game",
+                    PLAY_OPTIONS)) {
+                case 0 ->
+                    new NewGameAction(
+                    context.getBean(GameConfiguration.class),
+                    context.getBean(PieceConfigurationsList.class),
+                    publisher,
+                    repository
+                    );
+                case 1 ->
+                    new ReplayGameAction(
+                    publisher,
+                    repository
+                    );
+                case 2 ->
+                    new MultipleGameDemoAction();
+                default ->
+                    new SessionOverAction();
+            };
+
+            if (action.endOfSession()) {
                 return;
+            }
 
             action.run();
-		}
-	}
+        }
+    }
 }

@@ -16,50 +16,57 @@ import uk.ac.mmu.game.infrastructure.subscribers.PieceRelatedEventPrinter;
 import uk.ac.mmu.game.infrastructure.subscribers.TurnsTracker;
 import uk.ac.mmu.game.usecase.GameRepository;
 import uk.ac.mmu.game.usecase.action.GameAction;
+import uk.ac.mmu.game.usecase.action.MultipleGameDemoAction;
 import uk.ac.mmu.game.usecase.action.NewGameAction;
 import uk.ac.mmu.game.usecase.action.ReplayGameAction;
 import uk.ac.mmu.game.usecase.action.SessionOverAction;
 
 public class HardCodedApplication {
-	private static final List<String> PLAY_OPTIONS = List.of("New", "Replay", "Exit");
+
+    private static final List<String> PLAY_OPTIONS = List.of("New", "Replay", "Multiple Games Demo", "Exit");
+
     public static void main(String[] args) {
 
         GameRepository repository = HardCodedGameRepositorySource.getGameRepository();
 
-		while (true) {
+        while (true) {
             StylisedPrinter.printBanner(new SystemOut(), "Snakes & Ladders");
 
-			// Not configurable
+            // Not configurable
             GameEventPublisher publisher = new GameEventPublisher();
             publisher.registerNewSubscriber(new PieceRelatedEventPrinter());
             publisher.registerNewSubscriber(new GameRelatedEventPrinter());
             publisher.registerNewSubscriber(new TurnsTracker());
 
-            GameAction action = switch (
-				CommandLineInterface.pickOptionNumberFromList(
-					"Choose how you would like to source a game", 
-					PLAY_OPTIONS)) {
-                        case 0 -> { 
-                            GameConfiguration config = HardCodedGameConfigurationSource.getGameConfiguration();
-                            PieceConfigurationsList pieces = HardCodedPieceConfigurationSource.getPieceConfigList();
+            GameAction action = switch (CommandLineInterface.pickOptionNumberFromList(
+                    "Choose how you would like to source a game",
+                    PLAY_OPTIONS)) {
+                case 0 -> {
+                    GameConfiguration config = HardCodedGameConfigurationSource.getGameConfiguration();
+                    PieceConfigurationsList pieces = HardCodedPieceConfigurationSource.getPieceConfigList();
 
-                            yield new NewGameAction(
-                                config,
-                                pieces,
-                                publisher, 
-                                repository
-                            );
-                        }
-                        case 1 -> new ReplayGameAction(
-                            publisher, 
-                            repository
-                        );
-                        default -> new SessionOverAction(); 
-                    };
-            if (action.endOfSession())
+                    yield new NewGameAction(
+                    config,
+                    pieces,
+                    publisher,
+                    repository
+                    );
+                }
+                case 1 ->
+                    new ReplayGameAction(
+                    publisher,
+                    repository
+                    );
+                case 2 ->
+                    new MultipleGameDemoAction();
+                default ->
+                    new SessionOverAction();
+            };
+            if (action.endOfSession()) {
                 return;
+            }
 
             action.run();
-		}
+        }
     }
 }
