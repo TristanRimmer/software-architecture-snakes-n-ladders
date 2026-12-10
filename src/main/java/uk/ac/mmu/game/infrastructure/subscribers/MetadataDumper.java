@@ -27,6 +27,7 @@ import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialise
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.wincondition.WinConditionMapper;
 
 public final class MetadataDumper implements GameRelatedEventSubscriber {
+
     private final GameConfiguration gameConfig;
     private final PieceConfigurationsList pieces;
     private final TextOutputHandler output = new SystemOut();
@@ -36,26 +37,30 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
         this.pieces = pieces;
     }
 
-    @Override 
+    @Override
     public void notify(GameRelatedEvent event) {
         switch (event) {
-            case BetterGameStateTransition ev -> this.action(ev);
-            case DiceRolled ev -> {}
-            case TurnChange ev -> {}
+            case BetterGameStateTransition ev ->
+                this.action(ev);
+            case DiceRolled ev -> {
+            }
+            case TurnChange ev -> {
+            }
         }
     }
 
     private void action(BetterGameStateTransition event) {
-        
-        if (!event.state().equals(Ready.class))
+
+        if (!event.state().equals(Ready.class)) {
             return;
+        }
 
         StylisedPrinter.printSubheading(output, "Game Configuration");
 
         output.println("-> Board Dimensions: " + new GridPosition(
-            gameConfig.board().getBoardWidth().getValue(), 
-            gameConfig.board().getBoardHeight().getValue()));
-        
+                gameConfig.board().getBoardWidth().getValue(),
+                gameConfig.board().getBoardHeight().getValue()));
+
         final List<SpecialLinkedPositions> specialPositions = this.gameConfig.specialPositions().getSpecialPositions();
 
         output.println("- Number of Teleporter-Pairs: " + specialPositions.size());
@@ -65,8 +70,9 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
             String types = "";
             for (SpecialLinkedPositions pos : specialPositions) {
                 String asString = SpecialPositionMapper.getStringFromImplemention(pos);
-                if (!types.contains(asString))
+                if (!types.contains(asString)) {
                     types = (types.isEmpty()) ? "--- " + asString : types + "\n" + "--- " + asString;
+                }
             }
             output.println(types);
         }
@@ -86,10 +92,10 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
             output.println("- Number of dice: 2xD" + diceStrategy.getMaxPossibleRoll());
         } else if (diceStrategy instanceof DiceStreamFixed) {
             output.println("- Dice Rolls Pre Recorded: 1x D" + diceStrategy.getMaxPossibleRoll());
-            output.println("- The dice rule is Strict. If the list of rolls is exhausted, the program will intentionally crash"); 
+            output.println("- The dice rule is Strict. If the list of rolls is exhausted, the program will intentionally crash");
         } else if (diceStrategy instanceof DiceStreamUnbounded) {
             output.println("- Dice Rolls Pre Recorded: 1x D" + diceStrategy.getMaxPossibleRoll());
-            output.println("- The dice rule is lenient. If the list of rolls is exhausted, the program will automatically generate more"); 
+            output.println("- The dice rule is lenient. If the list of rolls is exhausted, the program will automatically generate more");
         }
 
         StylisedPrinter.printSubheading(output, "Piece Configuration");

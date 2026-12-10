@@ -11,16 +11,17 @@ import uk.ac.mmu.game.usecase.GameRepository;
 import uk.ac.mmu.game.usecase.types.GameStore;
 
 public final class NewGameAction implements GameAction {
+
     private final GameConfiguration configuration;
     private final GameEventPublisher publisher;
     private final GameRepository repository;
     private final PieceConfigurationsList pieceTypes;
 
     public NewGameAction(
-        GameConfiguration configuration,
-        PieceConfigurationsList pieceConfigs,
-        GameEventPublisher publisher,
-        GameRepository repository
+            GameConfiguration configuration,
+            PieceConfigurationsList pieceConfigs,
+            GameEventPublisher publisher,
+            GameRepository repository
     ) {
         this.configuration = configuration;
         this.publisher = publisher;
@@ -28,7 +29,7 @@ public final class NewGameAction implements GameAction {
         this.pieceTypes = pieceConfigs;
     }
 
-    @Override 
+    @Override
     public void run() {
         DiceRollRecorder diceRollTracker = new DiceRollRecorder();
         MetadataDumper metadataDumper = new MetadataDumper(this.configuration, this.pieceTypes);
@@ -40,20 +41,21 @@ public final class NewGameAction implements GameAction {
 
         game.play();
 
-        String gameName = 
-            CommandLineInterface.askQuestionAndGetStringBack("Choose a name for this game save (or leave blank to stop saving): ");
-        
-        if (gameName.strip().isBlank())
-            // They chose not to save
+        String gameName
+                = CommandLineInterface.askQuestionAndGetStringBack("Choose a name for this game save (or leave blank to stop saving): ");
+
+        if (gameName.strip().isBlank()) // They chose not to save
+        {
             return;
+        }
 
         repository.saveGame(
-            new GameStore(
-                this.configuration,
-                this.pieceTypes,
-                diceRollTracker.getListOfDiceRolls(),
-                gameName
-            )
+                new GameStore(
+                        this.configuration,
+                        this.pieceTypes,
+                        diceRollTracker.getListOfDiceRolls(),
+                        gameName
+                )
         );
     }
 
