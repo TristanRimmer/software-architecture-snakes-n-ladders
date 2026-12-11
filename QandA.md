@@ -125,10 +125,10 @@ Another reason for this design is for type safety. As mentioned above, the three
 One flaw is this design is that, in these pattern matching statements, you can add a `default` flag and eliminate any of that compile-time exhaustiveness. I do not actually believe this is a reasonable counter argument - that is a Java language problem rather than an application issue. However, a more reasonable counter-argument along that line is that there will be many different theoretical subscribers where even these more specific game events are _still_ too generic. The aformentioned dice roll recorder would only care about a DiceRoll event and a GameOver event. You can therefore argue that this is a single responsibility principle violation. The obvious solution to that violation is to have every event have individual subscribers, but that raises the problem of system scalability and sensibility:
 
 - If every event had its own interface, and you had tens/hundreds of events, you'd need tens/hundreds of interfaces. Good for SOLID, but atrocious for system scability.
-- If event event had its own interface, you simply may as well cut out
+- If every event had its own interface, you simply may as well cut out
   the interface stage and have every event implement a generic 'GameEvent' interface, where subscribers can then simply check if an event is it's desired implementation.
 
-In summary, the GameEvent handling problem is actually an extremely nuanced architectural problem. I believe my implementation strongly adheres to SOLID principles, primarily ISP, SRP and within reason considering application requirements (such as its small size compared to enterprise software). Moreover, it makes use of more advanced Java programming techniques like method overloading, and exhaustive pattern matching, exploiting the language functionality as much as possible to benefit development (like function reduction and type safety).
+In summary, the GameEvent handling problem is actually an extremely nuanced architectural problem. I believe my implementation strongly adheres to SOLID principles, primarily ISP, SRP and within reason considering application requirements (such as its small size compared to enterprise software). Moreover, it makes use of more advanced Java programming techniques like method overloading, and exhaustive pattern matching, exploiting the language functionality as much as possible to benefit development (like type safety, and reducing function signature creep).
 
 ## Final Evaluation
 
