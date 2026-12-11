@@ -13,7 +13,6 @@ import uk.ac.mmu.game.domain.board.Board;
 import uk.ac.mmu.game.domain.board.SquareBoard;
 import uk.ac.mmu.game.domain.board.specialpositions.SpecialLinkedPositions;
 import uk.ac.mmu.game.domain.board.specialpositions.SpecialPositionContainer;
-import uk.ac.mmu.game.domain.board.specialpositions.TeleporterContainerDisallowingWinTeleporters;
 import uk.ac.mmu.game.domain.dice.DiceRolling;
 import uk.ac.mmu.game.domain.dice.GenerateRandomNumber;
 import uk.ac.mmu.game.domain.dice.variations.SingleDice;
@@ -21,28 +20,22 @@ import uk.ac.mmu.game.domain.dice.variations.stream.DiceStreamFixed;
 import uk.ac.mmu.game.domain.dice.variations.stream.DiceStreamUnbounded;
 import uk.ac.mmu.game.domain.game.GameConfiguration;
 import uk.ac.mmu.game.domain.game.gameturn.GameTurn;
-import uk.ac.mmu.game.domain.pieces.positiontrackers.PositionTrackingConverter;
 import uk.ac.mmu.game.domain.rules.hitcondition.CollisionCondition;
 import uk.ac.mmu.game.domain.rules.wincondition.WinCondition;
-import uk.ac.mmu.game.domain.util.GridPosition;
 import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
+import uk.ac.mmu.game.infrastructure.persistence.FileSystem.SandLFileWriter.SandLFileWriterException;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.BoardDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.DeserialisedObjectNotCreatedException;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.GameSubcomponentDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.diceroller.DiceRollsDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.diceroller.IsDiceRuleStrictDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.generaterandomnumber.GenerateRandomNumberDeserialiser;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.generaterandomnumber.GenerateRandomNumberMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.hitcondition.HitConditionDeserialiser;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.hitcondition.HitConditionMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.positiontrackingconverter.PiecePositionTrackerDeserialiser;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.positiontrackingconverter.PositionTrackingConverterMapper;
+import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.teleporter.SpecialPositionContainerDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.teleporter.SpecialPositionDeserialiser;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.teleporter.SpecialPositionMapper;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.turnsequence.GameTurnMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.turnsequence.TurnSequenceDeserialiser;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.wincondition.WinConditionDeserialiser;
-import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.wincondition.WinConditionMapper;
 import uk.ac.mmu.game.usecase.GameIDInvalidException;
 import uk.ac.mmu.game.usecase.GameRepository;
 import uk.ac.mmu.game.usecase.types.GameStore;
@@ -124,6 +117,11 @@ public class FileSystemGameRepository implements GameRepository {
             new TurnSequenceDeserialiser(SavedGameHeaders.TURN_SEQUENCE_HEADER.value());
         SpecialPositionDeserialiser specialPositionDeserialiser = 
             new SpecialPositionDeserialiser(SavedGameHeaders.SPECIAL_POSITION_HEADER.value());
+        SpecialPositionContainerDeserialiser specialPositionContainerDeserialiser = 
+            new SpecialPositionContainerDeserialiser(
+                SavedGameHeaders.BOARD_SIZE_HEADER.value(), 
+                SavedGameHeaders.SPECIAL_POSITION_CONTAINER_HEADER.value()
+            );
         BoardDeserialiser boardDeserialiser = 
             new BoardDeserialiser(SquareBoard.class, SavedGameHeaders.BOARD_SIZE_HEADER.value());
         PiecePositionTrackerDeserialiser piecePositionTrackerDeserialiser = 
@@ -144,6 +142,7 @@ public class FileSystemGameRepository implements GameRepository {
                 hitConditionDeserialiser, 
                 turnSequenceDeserialiser, 
                 specialPositionDeserialiser, 
+                specialPositionContainerDeserialiser,
                 boardDeserialiser, 
                 piecePositionTrackerDeserialiser, 
                 randomNumberDeserialiser,
@@ -172,14 +171,12 @@ public class FileSystemGameRepository implements GameRepository {
             GenerateRandomNumber randomNumberGenerator = randomNumberDeserialiser.getObject();
             ArrayList<Integer> diceRolls = diceRollsDeserialiser.getObject();
             PieceConfigurationsList pieceMoveset =  piecePositionTrackerDeserialiser.getObject();
+            SpecialPositionContainer specialPositionContainer = specialPositionContainerDeserialiser.getObject();
             ArrayList<SpecialLinkedPositions> specialPositions = specialPositionDeserialiser.getObject();
             Board board = boardDeserialiser.getObject();
 
-            SpecialPositionContainer fileSystemSpecialPositionContainer = 
-                new TeleporterContainerDisallowingWinTeleporters(board.getBoardWidth(), board.getBoardHeight());
-
             for (SpecialLinkedPositions positions : specialPositions) {
-                fileSystemSpecialPositionContainer.registerNewSpecialPosition(positions);
+                specialPositionContainer.registerNewSpecialPosition(positions);
             }
 
             DiceRolling diceRoller = isStrictDiceRules ? new DiceStreamFixed(diceRolls)
@@ -191,7 +188,7 @@ public class FileSystemGameRepository implements GameRepository {
                     collisionCondition, 
                     diceRoller, 
                     board, 
-                    fileSystemSpecialPositionContainer, 
+                    specialPositionContainer, 
                     turnSequence
                 ), 
                 pieceMoveset, 
@@ -206,89 +203,28 @@ public class FileSystemGameRepository implements GameRepository {
     @Override
     public void saveGame(GameStore gameData) {
         String fileName = gameData.tag();
-
         GameConfiguration config = gameData.configuration();
 
-        // Initial check to see if it needs an additional extension
-        boolean fileNameIsntUnique = this.listOfSavesAsFiles.contains(fileName);
+        SandLFileWriter writer = new SandLFileWriter(this.pathToDirectory);
 
-        int copyNumber = fileNameIsntUnique ? 1 : 0;
+        try {
 
-        while (fileNameIsntUnique) {
-            if (this.listOfSavesAsFiles.contains(
-                    fileName + " (" + copyNumber + ")")) {
-                copyNumber += 1;
-            } else {
-                fileNameIsntUnique = false;
-            }
+            writer.addBoardProperties(config.board())
+            .addWinCondition(config.winEvaluator())
+            .addHitCondition(config.collisionEvaluator())
+            .addPieceConfiguration(gameData.pieces())
+            .addDiceRolls(gameData.diceRolls())
+            .addTeleporterProperties(config.specialPositions())
+            .addTurnSequence(config.turnSequence())
+            .write(fileName);
+
+        } catch (SandLFileWriterException e) {
+            System.out.println("There was a problem trying to saved your game: " + e.getMessage());
+            return;
         }
 
-        fileName = (copyNumber == 0) ? fileName : fileName + " (" + copyNumber + ")";
+        System.out.println("Successfully saved your game");
 
-        Path newFile = this.mapFileNameToPath(fileName);
-
-        try (BufferedWriter writer = Files.newBufferedWriter(newFile)) {
-            writer.write(SavedGameHeaders.GAME_SAVE_FILE_HEADER.value());
-            writer.newLine();
-
-            writer.write(
-                    SavedGameHeaders.BOARD_SIZE_HEADER.value() + " " + config.board().getBoardWidth().getValue() + " " + config.board().getBoardHeight().getValue());
-            writer.newLine();
-
-            writer.write(SavedGameHeaders.SPECIAL_POSITION_HEADER.value() + " " + config.specialPositions().getSpecialPositions().size());
-            writer.newLine();
-
-            for (SpecialLinkedPositions pos : config.specialPositions().getSpecialPositions()) {
-                String string = SpecialPositionMapper.getStringFromImplemention(pos);
-
-                for (GridPosition currPos : pos.getListOfSpecialPositions()) {
-                    string = string + " " + currPos.x() + " " + currPos.y();                    
-                }
-
-                writer.write(string);
-                writer.newLine();
-            }
-
-            writer.write(SavedGameHeaders.HIT_CONDITION_HEADER.value() +
-                    " " + HitConditionMapper.getStringFromImplementation(config.collisionEvaluator()));
-            writer.newLine();
-
-            writer.write(SavedGameHeaders.WIN_CONDITION_HEADER.value() + " "
-                    + WinConditionMapper.getStringFromImplementation(config.winEvaluator()));
-            writer.newLine();
-
-            writer.write(
-                    SavedGameHeaders.TURN_SEQUENCE_HEADER.value() + " " + GameTurnMapper.getStringFromImplementation(config.turnSequence()));
-            writer.newLine();
-
-            writer.write(SavedGameHeaders.DICE_RULE_HEADER.value() + " " + SavedGameHeaders.DICE_RULE_STRICT.value());
-            writer.newLine();
-
-            writer.write(SavedGameHeaders.DICE_ROLLS_HEADER.value() + " " + gameData.diceRolls().size());
-            writer.newLine();
-
-            // INFO: On replay, the old configuration doesn't matter, so its always unseeded
-            writer.write(SavedGameHeaders.RANDOM_NUMBER_GENERATOR.value() + " " + GenerateRandomNumberMapper.JAVA_STL_UNSEEDED);
-            writer.newLine();
-
-            for (Integer roll : gameData.diceRolls()) {
-                writer.write(Integer.toString(roll));
-                writer.newLine();
-            }
-
-            writer.write(SavedGameHeaders.PIECES_HEADER.value() + " " + gameData.pieces().converters().size());
-            writer.newLine();
-
-            for (PositionTrackingConverter piece : gameData.pieces().converters()) {
-                writer.write(
-                        PositionTrackingConverterMapper.getStringFromImplementation(piece));
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            throw new FileSystemGameRepositoryRuntimeError("Failed to serialise recent game: " + e);
-        }
-
-        System.out.println("Saved to " + newFile.getFileName().toString());
         this.listOfSavesAsFiles.add(gameData.tag());
     }
 
@@ -300,7 +236,9 @@ public class FileSystemGameRepository implements GameRepository {
         String file = this.listOfSavesAsFiles.get(gameID);
 
         try {
-            return this.serialiseGameFileToGameStore(this.mapFileNameToPath(file));
+            return this.serialiseGameFileToGameStore(
+                Path.of(this.pathToDirectory + "/" + file + SandLFileWriter.SAVE_FILE_CUSTOM_EXTENSION)
+            );
         } catch (FileSystemInternalError e) {
             throw new GameIDInvalidException("Game Was unable to be serialised: " + e.path + " due to " + e.reason);
         }
@@ -311,13 +249,9 @@ public class FileSystemGameRepository implements GameRepository {
         return this.listOfSavesAsFiles;
     }
 
-    private Path mapFileNameToPath(String path) {
-        return Path.of(this.pathToDirectory + "/" + path + "." + SAVE_FILE_CUSTOM_EXTENSION);
-    }
-
     private String getNameFromFile(String fileName) {
         return fileName.substring(
                 0,
-                fileName.length() - SAVE_FILE_CUSTOM_EXTENSION.length() - 1);
+                fileName.length() - SandLFileWriter.SAVE_FILE_CUSTOM_EXTENSION.length());
     }
 }

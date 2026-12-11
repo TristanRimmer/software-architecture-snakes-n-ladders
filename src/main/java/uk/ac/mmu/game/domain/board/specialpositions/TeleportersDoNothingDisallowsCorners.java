@@ -7,7 +7,7 @@ import uk.ac.mmu.game.domain.pieces.Piece;
 import uk.ac.mmu.game.domain.util.BoardDimension;
 import uk.ac.mmu.game.domain.util.GridPosition;
 
-public class TeleportersDoNothingDisallowsCorners implements SpecialPositionContainer {
+public final class TeleportersDoNothingDisallowsCorners implements SpecialPositionContainer {
 
     private final BoardDimension boardWidth;
     private final BoardDimension boardHeight;

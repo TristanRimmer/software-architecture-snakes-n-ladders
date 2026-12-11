@@ -33,6 +33,7 @@ To list some patterns that were used:
 - **Observer Pattern**
 - **Command Pattern**
 - **Factory Pattern**
+- **Builder Pattern**
 
 One example of the strategy pattern was the game rules - `HitCondition` and `WinCondition`
 
