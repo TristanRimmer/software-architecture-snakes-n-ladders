@@ -9,6 +9,7 @@ import uk.ac.mmu.game.domain.util.BoardDimension;
 import uk.ac.mmu.game.domain.util.GridPosition;
 
 public class TeleporterContainerDisallowingWinTeleporters implements SpecialPositionContainer {
+
     private final BoardDimension boardWidth;
     private final BoardDimension boardHeight;
     private final List<SpecialLinkedPositions> teleporterList;
@@ -31,12 +32,14 @@ public class TeleporterContainerDisallowingWinTeleporters implements SpecialPosi
 
     @Override
     public SpecialPositionStatus evaluatePieceHittingSpecialPositions(Piece piece) {
-        if (!this.specialPositionsMap.containsKey(piece.getCurrentPosition()))
+        if (!this.specialPositionsMap.containsKey(piece.getCurrentPosition())) {
             return SpecialPositionStatus.NOTHING_HAPPENED;
+        }
 
         Integer teleporterIndex = this.specialPositionsMap.get(piece.getCurrentPosition());
-        if (teleporterIndex == -1)
+        if (teleporterIndex == -1) {
             return SpecialPositionStatus.NOTHING_HAPPENED;
+        }
 
         SpecialLinkedPositions relevantTeleporter = this.teleporterList.get(teleporterIndex);
 
@@ -51,18 +54,19 @@ public class TeleporterContainerDisallowingWinTeleporters implements SpecialPosi
         List<GridPosition> relevantPositions = newPosition.getEntryPoints();
 
         boolean anyPosOnCorner = relevantPositions
-            .stream()
-            .map(pos -> this.positionLandsOnWinSpot(pos))
-            .reduce(false, (a,b) -> a || b);
+                .stream()
+                .map(pos -> this.positionLandsOnWinSpot(pos))
+                .reduce(false, (a, b) -> a || b);
 
-        if (anyPosOnCorner)
+        if (anyPosOnCorner) {
             return TeleporterRegisterStatus.REJECTED;
+        }
 
         this.teleporterList.add(newPosition);
 
         for (GridPosition pos : relevantPositions) {
-            this.specialPositionsMap.put(pos, 
-                teleporterList.lastIndexOf(teleporterList.getLast()));
+            this.specialPositionsMap.put(pos,
+                    teleporterList.lastIndexOf(teleporterList.getLast()));
         }
 
         return TeleporterRegisterStatus.ACCEPTED;
