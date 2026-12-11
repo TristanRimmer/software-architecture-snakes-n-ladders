@@ -1,11 +1,17 @@
-package uk.ac.mmu.game.infrastructure.subscribers;
+package uk.ac.mmu.game.usecase.subscribers;
 
 import uk.ac.mmu.game.domain.events.ConfigurableStateRelatedEventSubscriber;
 import uk.ac.mmu.game.domain.events.types.ConfigurableStateRelatedEvent;
 import uk.ac.mmu.game.domain.events.types.HitConditionsPreventedMove;
 import uk.ac.mmu.game.domain.events.types.WinConditionPreventedWin;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 
 public final class ConfigurableStateDebuggerPrinter implements ConfigurableStateRelatedEventSubscriber{
+    private final TextOutputHandler output;
+
+    public ConfigurableStateDebuggerPrinter(TextOutputHandler outputStrategy) {
+        this.output = outputStrategy;
+    }
     @Override
     public void notify(ConfigurableStateRelatedEvent event) {
         switch (event) {
@@ -15,10 +21,10 @@ public final class ConfigurableStateDebuggerPrinter implements ConfigurableState
     }
 
     private void action(HitConditionsPreventedMove event) {
-        System.out.println("[DEBUG]: hit conditions prevent move.");
+        this.output.println("[DEBUG]: hit conditions prevent move.");
     }
 
     private void action(WinConditionPreventedWin event) {
-        System.out.println("[DEBUG]: win conditions prevent win. piece now internally at " + event.piece().getCurrentPosition());
+        this.output.println("[DEBUG]: win conditions prevent win. piece now internally at " + event.piece().getCurrentPosition());
     }
 }

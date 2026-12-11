@@ -5,9 +5,10 @@ import uk.ac.mmu.game.domain.game.Game;
 import uk.ac.mmu.game.domain.game.GameConfiguration;
 import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
 import uk.ac.mmu.game.infrastructure.input.CommandLineInterface;
-import uk.ac.mmu.game.infrastructure.subscribers.MetadataDumper;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 import uk.ac.mmu.game.usecase.GameIDInvalidException;
 import uk.ac.mmu.game.usecase.GameRepository;
+import uk.ac.mmu.game.usecase.subscribers.MetadataDumper;
 import uk.ac.mmu.game.usecase.types.GameStore;
 
 public final class ReplayGameAction implements GameAction {
@@ -23,7 +24,7 @@ public final class ReplayGameAction implements GameAction {
     }
 
     @Override 
-    public void run() {
+    public void run(TextOutputHandler outputStrategy) {
         // Before anything, make sure this was a valid option to begin with
         if (this.repository.getSavedGameOptions().isEmpty()) {
             System.out.println("There are currently no saved games");
@@ -45,7 +46,7 @@ public final class ReplayGameAction implements GameAction {
         GameConfiguration config = gameStore.configuration();
         PieceConfigurationsList pieces = gameStore.pieces();
 
-        this.publisher.registerNewSubscriber(new MetadataDumper(config, pieces));
+        this.publisher.registerNewSubscriber(new MetadataDumper(config, pieces, outputStrategy));
 
         Game game = new Game(config, pieces, this.publisher);
 

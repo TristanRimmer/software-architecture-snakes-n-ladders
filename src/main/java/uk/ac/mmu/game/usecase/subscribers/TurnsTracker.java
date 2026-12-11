@@ -1,4 +1,4 @@
-package uk.ac.mmu.game.infrastructure.subscribers;
+package uk.ac.mmu.game.usecase.subscribers;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,7 +16,7 @@ import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 
 public final class TurnsTracker implements GameRelatedEventSubscriber {
     private final Map<Integer, Integer> numberOfTurnsPerPiece;
-    private final TextOutputHandler io = new SystemOut();
+    private final TextOutputHandler output;
 
     private static final List<String> colours = List.of(
         "\u001B[31m", // Red
@@ -26,8 +26,9 @@ public final class TurnsTracker implements GameRelatedEventSubscriber {
         "\u001B[0m" // Clear
     );
 
-    public TurnsTracker() {
+    public TurnsTracker(TextOutputHandler outputStrategy) {
         this.numberOfTurnsPerPiece = new LinkedHashMap<>();
+        this.output = outputStrategy;
     }
 
     @Override
@@ -43,22 +44,22 @@ public final class TurnsTracker implements GameRelatedEventSubscriber {
         if (!event.state().equals(GameOver.class)) 
             return;
 
-        StylisedPrinter.printSubheading(this.io, "Turns Breakdown");
+        StylisedPrinter.printSubheading(this.output, "Turns Breakdown");
         int runningTotal = 0;
 
         for (Integer key : this.numberOfTurnsPerPiece.keySet()) {
-            this.io.println(
+            this.output.println(
                 "-> Piece " + key + " had " + this.numberOfTurnsPerPiece.get(key) + " turns");
             runningTotal += this.numberOfTurnsPerPiece.get(key);
         }
-        this.io.println("-> In total, there were " + runningTotal + " turns this game.");
+        this.output.println("-> In total, there were " + runningTotal + " turns this game.");
     }
 
     private void action(TurnChange event) {
         int pieceNumber = event.pieceNumber();
 
         String colour = (pieceNumber <= 4) ? colours.get(pieceNumber) : colours.getLast();
-        StylisedPrinter.printSubheading(io, colour + "Piece " + pieceNumber + colours.getLast() + "'s Turn");
+        StylisedPrinter.printSubheading(output, colour + "Piece " + pieceNumber + colours.getLast() + "'s Turn");
 
         if (!this.numberOfTurnsPerPiece.containsKey(pieceNumber))
             this.numberOfTurnsPerPiece.put(pieceNumber, 0);
@@ -67,6 +68,6 @@ public final class TurnsTracker implements GameRelatedEventSubscriber {
 
         this.numberOfTurnsPerPiece.put(pieceNumber, currentScore + 1);
 
-        this.io.println("-> Number of turns so far: " + (currentScore + 1));
+        this.output.println("-> Number of turns so far: " + (currentScore + 1));
     }
 }

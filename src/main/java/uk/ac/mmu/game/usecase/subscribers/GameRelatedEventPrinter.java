@@ -1,4 +1,4 @@
-package uk.ac.mmu.game.infrastructure.subscribers;
+package uk.ac.mmu.game.usecase.subscribers;
 
 import uk.ac.mmu.game.domain.events.GameRelatedEventSubscriber;
 import uk.ac.mmu.game.domain.events.types.BetterGameStateTransition;
@@ -13,8 +13,12 @@ import uk.ac.mmu.game.infrastructure.output.SystemOut;
 import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 
 public final class GameRelatedEventPrinter implements GameRelatedEventSubscriber {
-    private final TextOutputHandler io = new SystemOut();
+    private final TextOutputHandler output;
     private boolean inGameOverState = false;
+
+    public GameRelatedEventPrinter(TextOutputHandler outputStrategy) {
+        this.output = outputStrategy;
+    }
 
     @Override
     public void notify(GameRelatedEvent event) {
@@ -29,19 +33,22 @@ public final class GameRelatedEventPrinter implements GameRelatedEventSubscriber
         Class<? extends GameState> newState = event.state();
         
         String stateAsString = switch(newState) {
+            // To turn this into an exhaustive pattern match 
+            // the easiest way would be to have GameState have a displayName() method 
+            // or something similar, but that is an SRP violation
             case Class<?> c when c == Ready.class -> "Ready";
             case Class<?> c when c == InPlay.class -> "In Play";
             case Class<?> c when c == GameOver.class -> "Game Over";
             default -> "Unreachable" /* GameState is a sealed interface -> this code will never be reached */;
         };
         
-        System.out.println("|=====| " + stateAsString + " |=====|");
+        this.output.println("|=====| " + stateAsString + " |=====|");
         
         this.inGameOverState = newState.equals(GameOver.class);
     }
 
     private void action(DiceRolled event) {
-        System.out.println(this.inGameOverState ?
+        this.output.println(this.inGameOverState ?
                 "The Game is over; dice roll ignored!" :
                 "-> piece rolled a " + event.diceRoll());
     }

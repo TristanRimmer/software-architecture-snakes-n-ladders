@@ -1,8 +1,11 @@
-package uk.ac.mmu.game.infrastructure.subscribers;
+package uk.ac.mmu.game.usecase.subscribers;
 
 import java.util.List;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
 import uk.ac.mmu.game.domain.board.specialpositions.SpecialLinkedPositions;
+import uk.ac.mmu.game.domain.board.specialpositions.SpecialPositionContainer;
 import uk.ac.mmu.game.domain.dice.DiceRolling;
 import uk.ac.mmu.game.domain.dice.variations.SingleDice;
 import uk.ac.mmu.game.domain.dice.variations.TwoDice;
@@ -19,10 +22,10 @@ import uk.ac.mmu.game.domain.pieces.positiontrackers.PositionTrackingConverter;
 import uk.ac.mmu.game.domain.util.GridPosition;
 import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
 import uk.ac.mmu.game.infrastructure.output.StylisedPrinter;
-import uk.ac.mmu.game.infrastructure.output.SystemOut;
 import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.hitcondition.HitConditionMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.positiontrackingconverter.PositionTrackingConverterMapper;
+import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.teleporter.SpecialPositionContainerMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.teleporter.SpecialPositionMapper;
 import uk.ac.mmu.game.infrastructure.persistence.FileSystem.componentdeserialisers.wincondition.WinConditionMapper;
 
@@ -30,11 +33,12 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
 
     private final GameConfiguration gameConfig;
     private final PieceConfigurationsList pieces;
-    private final TextOutputHandler output = new SystemOut();
+    private final TextOutputHandler output;
 
-    public MetadataDumper(GameConfiguration config, PieceConfigurationsList pieces) {
+    public MetadataDumper(GameConfiguration config, PieceConfigurationsList pieces, TextOutputHandler outputStrategy) {
         this.gameConfig = config;
         this.pieces = pieces;
+        this.output = outputStrategy;
     }
 
     @Override
@@ -42,10 +46,8 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
         switch (event) {
             case BetterGameStateTransition ev ->
                 this.action(ev);
-            case DiceRolled ev -> {
-            }
-            case TurnChange ev -> {
-            }
+            case DiceRolled ev -> {}
+            case TurnChange ev -> {}
         }
     }
 
@@ -61,8 +63,10 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
                 gameConfig.board().getBoardWidth().getValue(),
                 gameConfig.board().getBoardHeight().getValue()));
 
-        final List<SpecialLinkedPositions> specialPositions = this.gameConfig.specialPositions().getSpecialPositions();
+        final SpecialPositionContainer container = this.gameConfig.specialPositions();
+        final List<SpecialLinkedPositions> specialPositions = container.getSpecialPositions();
 
+        output.println("- Teleporters Rule: " + SpecialPositionContainerMapper.getStringFromImplemention(container));
         output.println("- Number of Teleporter-Pairs: " + specialPositions.size());
 
         if (!specialPositions.isEmpty()) {
@@ -71,7 +75,15 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
             for (SpecialLinkedPositions pos : specialPositions) {
                 String asString = SpecialPositionMapper.getStringFromImplemention(pos);
                 if (!types.contains(asString)) {
-                    types = (types.isEmpty()) ? "--- " + asString : types + "\n" + "--- " + asString;
+                    String points = pos.getListOfSpecialPositions()
+                                       .stream()
+                                       .map(Object::toString)
+                                       .collect(Collectors.joining(", "));
+
+                    types = (types.isEmpty()) ? 
+                        "--- " + asString + ": " + points :
+                        types + "\n" + "--- " + asString;
+
                 }
             }
             output.println(types);

@@ -1,4 +1,4 @@
-package uk.ac.mmu.game.infrastructure.subscribers;
+package uk.ac.mmu.game.usecase.subscribers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +9,7 @@ import uk.ac.mmu.game.domain.events.types.DiceRolled;
 import uk.ac.mmu.game.domain.events.types.GameRelatedEvent;
 import uk.ac.mmu.game.domain.events.types.TurnChange;
 import uk.ac.mmu.game.domain.game.state.GameOver;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 
 public final class DiceRollRecorder implements GameRelatedEventSubscriber {
     private final List<Integer> list;

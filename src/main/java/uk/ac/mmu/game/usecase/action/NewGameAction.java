@@ -5,9 +5,10 @@ import uk.ac.mmu.game.domain.game.Game;
 import uk.ac.mmu.game.domain.game.GameConfiguration;
 import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
 import uk.ac.mmu.game.infrastructure.input.CommandLineInterface;
-import uk.ac.mmu.game.infrastructure.subscribers.DiceRollRecorder;
-import uk.ac.mmu.game.infrastructure.subscribers.MetadataDumper;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 import uk.ac.mmu.game.usecase.GameRepository;
+import uk.ac.mmu.game.usecase.subscribers.DiceRollRecorder;
+import uk.ac.mmu.game.usecase.subscribers.MetadataDumper;
 import uk.ac.mmu.game.usecase.types.GameStore;
 
 public final class NewGameAction implements GameAction {
@@ -30,9 +31,9 @@ public final class NewGameAction implements GameAction {
     }
 
     @Override
-    public void run() {
+    public void run(TextOutputHandler outputStrategy) {
         DiceRollRecorder diceRollTracker = new DiceRollRecorder();
-        MetadataDumper metadataDumper = new MetadataDumper(this.configuration, this.pieceTypes);
+        MetadataDumper metadataDumper = new MetadataDumper(this.configuration, this.pieceTypes, outputStrategy);
         // A new game needs a dice tracker so it can save the rolls whilst adhering to SRP
         this.publisher.registerNewSubscriber(diceRollTracker);
         this.publisher.registerNewSubscriber(metadataDumper);

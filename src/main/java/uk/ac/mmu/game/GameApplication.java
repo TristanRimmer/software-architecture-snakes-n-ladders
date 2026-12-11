@@ -14,16 +14,17 @@ import uk.ac.mmu.game.infrastructure.contextsource.SpringBootConfiguration;
 import uk.ac.mmu.game.infrastructure.input.CommandLineInterface;
 import uk.ac.mmu.game.infrastructure.output.StylisedPrinter;
 import uk.ac.mmu.game.infrastructure.output.SystemOut;
-import uk.ac.mmu.game.infrastructure.subscribers.ConfigurableStateDebuggerPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.GameRelatedEventPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.PieceRelatedEventPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.TurnsTracker;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
 import uk.ac.mmu.game.usecase.GameRepository;
 import uk.ac.mmu.game.usecase.action.GameAction;
 import uk.ac.mmu.game.usecase.action.MultipleGameDemoAction;
 import uk.ac.mmu.game.usecase.action.NewGameAction;
 import uk.ac.mmu.game.usecase.action.ReplayGameAction;
 import uk.ac.mmu.game.usecase.action.SessionOverAction;
+import uk.ac.mmu.game.usecase.subscribers.ConfigurableStateDebuggerPrinter;
+import uk.ac.mmu.game.usecase.subscribers.GameRelatedEventPrinter;
+import uk.ac.mmu.game.usecase.subscribers.PieceRelatedEventPrinter;
+import uk.ac.mmu.game.usecase.subscribers.TurnsTracker;
 
 @Import(SpringBootConfiguration.class)
 @SpringBootApplication
@@ -34,18 +35,19 @@ public class GameApplication {
     public static void main(String[] args) {
         ConfigurableApplicationContext context
                 = SpringApplication.run(GameApplication.class, args);
-
         GameRepository repository = context.getBean(GameRepository.class);
+
+        final TextOutputHandler OUTPUT_STRATEGY = new SystemOut();
 
         while (true) {
             StylisedPrinter.printBanner(new SystemOut(), "Snakes & Ladders");
 
             // Not configurable
             GameEventPublisher publisher = new GameEventPublisher();
-            publisher.registerNewSubscriber(new PieceRelatedEventPrinter());
-            publisher.registerNewSubscriber(new GameRelatedEventPrinter());
-            publisher.registerNewSubscriber(new ConfigurableStateDebuggerPrinter());
-            publisher.registerNewSubscriber(new TurnsTracker());
+            publisher.registerNewSubscriber(new PieceRelatedEventPrinter(OUTPUT_STRATEGY));
+            publisher.registerNewSubscriber(new GameRelatedEventPrinter(OUTPUT_STRATEGY));
+            publisher.registerNewSubscriber(new ConfigurableStateDebuggerPrinter(OUTPUT_STRATEGY));
+            publisher.registerNewSubscriber(new TurnsTracker(OUTPUT_STRATEGY));
 
             GameAction action = switch (CommandLineInterface.pickOptionNumberFromList(
                     "Choose how you would like to source a game",
@@ -72,7 +74,7 @@ public class GameApplication {
                 return;
             }
 
-            action.run();
+            action.run(OUTPUT_STRATEGY);
         }
     }
 }

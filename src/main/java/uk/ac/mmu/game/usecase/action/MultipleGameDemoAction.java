@@ -9,11 +9,12 @@ import uk.ac.mmu.game.domain.game.GameConfiguration;
 import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
 import uk.ac.mmu.game.infrastructure.contextsource.HardCodedGameConfigurationSource;
 import uk.ac.mmu.game.infrastructure.contextsource.HardCodedPieceConfigurationSource;
-import uk.ac.mmu.game.infrastructure.subscribers.ConfigurableStateDebuggerPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.GameRelatedEventPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.MetadataDumper;
-import uk.ac.mmu.game.infrastructure.subscribers.PieceRelatedEventPrinter;
-import uk.ac.mmu.game.infrastructure.subscribers.TurnsTracker;
+import uk.ac.mmu.game.infrastructure.output.TextOutputHandler;
+import uk.ac.mmu.game.usecase.subscribers.ConfigurableStateDebuggerPrinter;
+import uk.ac.mmu.game.usecase.subscribers.GameRelatedEventPrinter;
+import uk.ac.mmu.game.usecase.subscribers.MetadataDumper;
+import uk.ac.mmu.game.usecase.subscribers.PieceRelatedEventPrinter;
+import uk.ac.mmu.game.usecase.subscribers.TurnsTracker;
 
 public class MultipleGameDemoAction implements GameAction {
 
@@ -38,19 +39,19 @@ public class MultipleGameDemoAction implements GameAction {
     }
 
     @Override
-    public void run() {
+    public void run(TextOutputHandler outputStrategy) {
         for (int gameNumber = 0; gameNumber < this.configurationsList.size(); gameNumber++) {
             PieceConfigurationsList currPieces = this.pieceTypesList.get(gameNumber);
             GameConfiguration currGame = this.configurationsList.get(gameNumber);
 
             GameEventPublisher publisher = new GameEventPublisher();
-            MetadataDumper metadataDumper = new MetadataDumper(currGame, currPieces);
+            MetadataDumper metadataDumper = new MetadataDumper(currGame, currPieces, outputStrategy);
 
             publisher.registerNewSubscriber(metadataDumper);
-            publisher.registerNewSubscriber(new PieceRelatedEventPrinter());
-            publisher.registerNewSubscriber(new GameRelatedEventPrinter());
-            publisher.registerNewSubscriber(new ConfigurableStateDebuggerPrinter());
-            publisher.registerNewSubscriber(new TurnsTracker());
+            publisher.registerNewSubscriber(new PieceRelatedEventPrinter(outputStrategy));
+            publisher.registerNewSubscriber(new GameRelatedEventPrinter(outputStrategy));
+            publisher.registerNewSubscriber(new ConfigurableStateDebuggerPrinter(outputStrategy));
+            publisher.registerNewSubscriber(new TurnsTracker(outputStrategy));
 
             Game game = new Game(currGame, currPieces, publisher);
 
