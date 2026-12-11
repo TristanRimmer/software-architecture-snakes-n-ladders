@@ -21,7 +21,8 @@ public class LockingPieceContainer implements PieceContainer {
     public LockingPieceContainer() {
         this.pieces = new ArrayList<>();
         this.inPlay = false;
-        this.currentPieceIndex = 0;
+        // Increments to zero 
+        this.currentPieceIndex = -1;
     }
 
     @Override
@@ -39,9 +40,9 @@ public class LockingPieceContainer implements PieceContainer {
         // The moment this function has been invoked, lock the pieces list
         this.inPlay = true;
 
-        Piece piece = this.currentPieceFromList();
-
         this.currentPieceIndex++;
+
+        Piece piece = this.currentPieceFromList();
 
         return piece;
     }
@@ -70,10 +71,4 @@ public class LockingPieceContainer implements PieceContainer {
     public int getNumPieces() {
         return this.pieces.size();
     }
-
-    @Override
-    public List<Piece> getPiecesInOriginalOrder() {
-        return this.pieces;
-    }
-
 }

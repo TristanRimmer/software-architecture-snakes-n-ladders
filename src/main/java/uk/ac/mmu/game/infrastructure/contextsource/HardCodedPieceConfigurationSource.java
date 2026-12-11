@@ -10,7 +10,7 @@ import uk.ac.mmu.game.domain.util.PieceConfigurationsList;
 
 public class HardCodedPieceConfigurationSource {
 
-    public static PieceConfigurationsList getPieceConfigList() {
+    public static PieceConfigurationsList getFourPieces() {
         return new PieceConfigurationsList(
                 List.of(
                         new LowerLeftOrigin(),

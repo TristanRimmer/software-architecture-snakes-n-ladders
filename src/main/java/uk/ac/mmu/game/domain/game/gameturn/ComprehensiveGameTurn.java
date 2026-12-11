@@ -84,7 +84,13 @@ public final class ComprehensiveGameTurn implements GameTurn {
                 publisher.publish(new HitConditionsPreventedMove());
             } // Otherwise the piece did move
         } // Otherwise it was equal to NOTHING_HAPPENED
-        publisher.publish(new PieceMove(initialPosition, currentPiece.getCurrentPosition()));
+        publisher.publish(
+            new PieceMove(
+                initialPosition, 
+                currentPiece.getCurrentPosition(), 
+                board.getBoardWidth(), 
+                board.getBoardHeight()
+            ));
 
         return false;
     }

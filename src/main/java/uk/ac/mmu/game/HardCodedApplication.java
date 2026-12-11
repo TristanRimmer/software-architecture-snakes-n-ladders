@@ -44,8 +44,8 @@ public class HardCodedApplication {
                     "Choose how you would like to source a game",
                     PLAY_OPTIONS)) {
                 case 0 -> {
-                    GameConfiguration config = HardCodedGameConfigurationSource.getGameConfiguration();
-                    PieceConfigurationsList pieces = HardCodedPieceConfigurationSource.getPieceConfigList();
+                    GameConfiguration config = HardCodedGameConfigurationSource.getExoticGameConfiguration();
+                    PieceConfigurationsList pieces = HardCodedPieceConfigurationSource.getFourPieces();
 
                     yield new NewGameAction(
                     config,

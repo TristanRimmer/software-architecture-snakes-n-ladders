@@ -28,7 +28,7 @@ import uk.ac.mmu.game.infrastructure.random.JavaStlRandom;
 
 public class HardCodedGameConfigurationSource {
 
-    public static GameConfiguration getGameConfiguration() {
+    public static GameConfiguration getExoticGameConfiguration() {
         List<SpecialLinkedPositions> specialPositions = new ArrayList<>();
         specialPositions.add(
                 new TwoWayTeleporter(
@@ -42,7 +42,7 @@ public class HardCodedGameConfigurationSource {
 
         BoardDimension boardDimensions = null;
         try {
-            boardDimensions = BoardDimension.create(5);
+            boardDimensions = BoardDimension.create(6);
         } catch (BoardDimensionInvalidException ex) {
             /* Hard Coded -> this catch will never be reached */
         }

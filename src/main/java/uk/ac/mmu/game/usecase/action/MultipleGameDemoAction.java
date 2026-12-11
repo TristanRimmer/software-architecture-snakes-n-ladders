@@ -24,15 +24,15 @@ public class MultipleGameDemoAction implements GameAction {
     public MultipleGameDemoAction() {
         this.pieceTypesList = new ArrayList<>(List.of(
                 HardCodedPieceConfigurationSource.getTwoPieces(),
-                HardCodedPieceConfigurationSource.getPieceConfigList(),
-                HardCodedPieceConfigurationSource.getPieceConfigList(),
-                HardCodedPieceConfigurationSource.getPieceConfigList()
+                HardCodedPieceConfigurationSource.getFourPieces(),
+                HardCodedPieceConfigurationSource.getFourPieces(),
+                HardCodedPieceConfigurationSource.getFourPieces()
         ));
         this.configurationsList = new ArrayList<>(List.of(
                 HardCodedGameConfigurationSource.basicGameConfiguration(),
                 HardCodedGameConfigurationSource.largerGridWithDoubleDice(),
                 HardCodedGameConfigurationSource.alternativeGameRunConditions(),
-                HardCodedGameConfigurationSource.getGameConfiguration()
+                HardCodedGameConfigurationSource.getExoticGameConfiguration()
         ));
 
         assert (this.pieceTypesList.size() == this.configurationsList.size());

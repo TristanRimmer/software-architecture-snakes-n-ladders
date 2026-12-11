@@ -60,7 +60,12 @@ public final class InPlay implements GameState {
                     publisher);
         } while (!isGameWon);
 
-        publisher.publish(new PieceWon(currentPiece, currentPieceNumber));
+        publisher.publish(
+            new PieceWon(
+                currentPiece, 
+                currentPieceNumber, 
+                board.getBoardWidth(), 
+                board.getBoardHeight()));
 
         return new GameOver();
     }

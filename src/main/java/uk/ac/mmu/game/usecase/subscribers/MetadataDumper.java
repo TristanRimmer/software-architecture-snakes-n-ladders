@@ -82,7 +82,7 @@ public final class MetadataDumper implements GameRelatedEventSubscriber {
 
                     types = (types.isEmpty()) ? 
                         "--- " + asString + ": " + points :
-                        types + "\n" + "--- " + asString;
+                        types + "\n" + "--- " + asString + ": " + points;
 
                 }
             }

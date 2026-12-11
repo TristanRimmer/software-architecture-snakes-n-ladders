@@ -13,7 +13,4 @@ public interface PieceContainer {
     List<GridPosition> getOtherPiecesPositions();
 
     int getNumPieces();
-
-    // WARN: Code smell?
-    List<Piece> getPiecesInOriginalOrder();
 }
