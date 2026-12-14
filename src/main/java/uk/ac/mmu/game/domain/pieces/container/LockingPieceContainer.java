@@ -9,11 +9,12 @@ import uk.ac.mmu.game.domain.util.GridPosition;
 /**
  * LockingPieceContainer - contains a list of the registered pieces, also
  * locking once play has begun so no more pieces can be registered.
- * 
+ *
  * If the user attempts to register a new piece with this impl, it throws a
  * runtime error
  */
 public class LockingPieceContainer implements PieceContainer {
+
     private final List<Piece> pieces;
     private boolean inPlay;
     private int currentPieceIndex;
@@ -55,8 +56,9 @@ public class LockingPieceContainer implements PieceContainer {
         Piece currentPiece = this.currentPieceFromList();
 
         for (Piece piece : this.pieces) {
-            if (!(piece == currentPiece))
+            if (!(piece == currentPiece)) {
                 positions.add(piece.getCurrentPosition());
+            }
         }
 
         return positions;
